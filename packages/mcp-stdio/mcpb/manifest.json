@@ -1,0 +1,92 @@
+{
+  "$schema": "https://raw.githubusercontent.com/modelcontextprotocol/mcpb/main/schemas/mcpb-manifest-latest.schema.json",
+  "manifest_version": "0.4",
+  "name": "ai-knowledge",
+  "display_name": "AI Knowledge",
+  "version": "0.1.0",
+  "description": "Local context brain for AI coding agents — search project code/knowledge and save planning briefs to Inbox.",
+  "author": {
+    "name": "AI Knowledge"
+  },
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/server/index.js"],
+      "env": {
+        "AIK_DAEMON_URL": "${user_config.daemon_url}"
+      }
+    }
+  },
+  "tools": [
+    {
+      "name": "route_context",
+      "description": "Call this FIRST for any coding task in a registered project, before reading or searching multiple files."
+    },
+    {
+      "name": "escalate_context",
+      "description": "Escalate an existing context plan one level up when planned context is insufficient."
+    },
+    {
+      "name": "read_range",
+      "description": "Read a specific symbol or line range from a file inside a registered project."
+    },
+    {
+      "name": "repo_map",
+      "description": "Return a compact, centrality-ranked file and symbol map of a registered project."
+    },
+    {
+      "name": "search_code",
+      "description": "Run hybrid search over indexed code chunks in a registered project."
+    },
+    {
+      "name": "search_knowledge",
+      "description": "Search the Markdown knowledge vault using BM25 and optional filters."
+    },
+    {
+      "name": "get_doc",
+      "description": "Read a canonical knowledge document or section from the vault."
+    },
+    {
+      "name": "get_brief",
+      "description": "Fetch an approved project brief by its ID."
+    },
+    {
+      "name": "list_briefs",
+      "description": "List approved briefs associated with a registered project."
+    },
+    {
+      "name": "save_brief",
+      "description": "Save a planning brief or specification into the AI Knowledge Inbox for human review."
+    },
+    {
+      "name": "propose_entry",
+      "description": "Propose a new knowledge entry into the Inbox for human review."
+    },
+    {
+      "name": "web_cache_get",
+      "description": "Look up cached web summaries before searching the web."
+    },
+    {
+      "name": "web_cache_put",
+      "description": "Store a web research summary in local web_cache (UNTRUSTED) and queue it in Inbox."
+    }
+  ],
+  "user_config": {
+    "daemon_url": {
+      "type": "string",
+      "title": "AI Knowledge Daemon URL",
+      "description": "Localhost URL of the running AI Knowledge daemon",
+      "default": "http://127.0.0.1:4317",
+      "required": false
+    }
+  },
+  "compatibility": {
+    "claude_desktop": ">=0.10.0",
+    "platforms": ["win32", "darwin", "linux"],
+    "runtimes": {
+      "node": ">=20.0.0"
+    }
+  }
+}

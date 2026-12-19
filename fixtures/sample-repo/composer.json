@@ -1,0 +1,12 @@
+{
+  "name": "ai-knowledge/sample-repo-php",
+  "description": "Minimal PHP fixture for AI Knowledge indexer and router tests",
+  "require": {
+    "php": ">=8.2"
+  },
+  "autoload": {
+    "psr-4": {
+      "SampleRepo\\": "php/src/"
+    }
+  }
+}

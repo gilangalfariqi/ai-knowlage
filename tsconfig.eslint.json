@@ -1,0 +1,24 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "paths": {
+      "@ai-knowledge/shared": ["./packages/shared/src/index.ts"],
+      "@ai-knowledge/core": ["./packages/core/src/index.ts"],
+      "@ai-knowledge/daemon": ["./packages/daemon/src/index.ts"],
+      "@ai-knowledge/generators": ["./packages/generators/src/index.ts"]
+    }
+  },
+  "include": [
+    "packages/*/src/**/*.ts",
+    "packages/*/test/**/*.ts",
+    "apps/*/src/**/*.ts",
+    "apps/*/src/**/*.tsx",
+    "apps/*/test/**/*.ts",
+    "apps/*/test/**/*.tsx",
+    "apps/ui/vite.config.ts",
+    "vitest.config.ts"
+  ]
+}

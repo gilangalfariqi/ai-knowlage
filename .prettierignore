@@ -1,0 +1,9 @@
+dist
+coverage
+node_modules
+pnpm-lock.yaml
+fixtures
+.claude
+.agents
+AGENTS.md
+docs/PROJECT_BRIEF.md

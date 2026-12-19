@@ -1,0 +1,146 @@
+# 20 benchmark tasks for sample-repo (TS + PHP) covering L0–L4 & web triggers
+- id: t01-question-convention
+  task: 'How should we format IDR currency strings according to team conventions?'
+  expected_level: L0
+  must_include: []
+  must_not_include: ['node_modules/**']
+  web_expected: false
+
+- id: t02-question-id
+  task: 'Bagaimana aturan pembulatan pajak di proyek kita?'
+  expected_level: L0
+  must_include: []
+  must_not_include: []
+  web_expected: false
+
+- id: t03-question-architecture
+  task: 'Why do we keep business logic separate from UI components?'
+  expected_level: L0
+  must_include: []
+  must_not_include: []
+  web_expected: false
+
+- id: t04-stack-trace-ts
+  task: 'Fix RangeError in checkout flow'
+  hints:
+    stack_trace: "RangeError: Discount percent must be between 0 and 100\n    at applyPercentDiscount (src/lib/currency.ts:10:11)"
+  expected_level: L1
+  must_include: ['src/lib/currency.ts']
+  must_not_include: []
+  web_expected: false
+
+- id: t05-stack-trace-php
+  task: 'Fix PHP fatal error during order creation'
+  hints:
+    stack_trace: "#0 php/src/OrderService.php(22): SampleRepo\\PriceCalculator->applyTax()"
+  expected_level: L1
+  must_include: ['php/src/OrderService.php']
+  must_not_include: []
+  web_expected: false
+
+- id: t06-explicit-path-ts
+  task: 'Update rounding in src/lib/currency.ts to handle negative zero'
+  expected_level: L1
+  must_include: ['src/lib/currency.ts']
+  must_not_include: []
+  web_expected: false
+
+- id: t07-explicit-path-hint
+  task: 'Review checkout calculation edge cases'
+  hints:
+    files: ['src/features/checkout/checkout.ts']
+  expected_level: L1
+  must_include: ['src/features/checkout/checkout.ts', 'src/lib/currency.ts']
+  must_not_include: []
+  web_expected: false
+
+- id: t08-explicit-path-php
+  task: 'Change default tax rate in php/src/PriceCalculator.php to 12%'
+  expected_level: L1
+  must_include: ['php/src/PriceCalculator.php']
+  must_not_include: []
+  web_expected: false
+
+- id: t09-symbol-ts
+  task: 'Fix calculateCheckout when cart is empty'
+  expected_level: L1
+  must_include: ['src/features/checkout/checkout.ts']
+  must_not_include: []
+  web_expected: false
+
+- id: t10-symbol-php
+  task: 'Add input validation to createOrderTotal'
+  expected_level: L1
+  must_include: ['php/src/OrderService.php']
+  must_not_include: []
+  web_expected: false
+
+- id: t11-feature-vague-checkout
+  task: 'Add WhatsApp voucher code support to checkout flow'
+  expected_level: L2
+  must_include: ['src/features/checkout/checkout.ts']
+  must_not_include: []
+  web_expected: false
+
+- id: t12-feature-vague-tax
+  task: 'Support regional tax exemption for orders'
+  expected_level: L2
+  must_include: ['php/src/PriceCalculator.php']
+  must_not_include: []
+  web_expected: false
+
+- id: t13-bug-vague-discount
+  task: 'Perbaiki perhitungan diskon yang kadang salah di keranjang belanja'
+  expected_level: L2
+  must_include: []
+  must_not_include: []
+  web_expected: false
+
+- id: t14-feature-currency-vague
+  task: 'Add USD formatting support alongside IDR'
+  expected_level: L2
+  must_include: ['src/lib/currency.ts']
+  must_not_include: []
+  web_expected: false
+
+- id: t15-cross-module-unify
+  task: 'Unify currency and tax rounding behavior between TS and PHP modules'
+  expected_level: L3
+  must_include: []
+  must_not_include: []
+  web_expected: false
+
+- id: t16-cross-module-id
+  task: 'Samakan format harga antar modul checkout dan order service'
+  expected_level: L3
+  must_include: []
+  must_not_include: []
+  web_expected: false
+
+- id: t17-repo-wide-audit
+  task: 'Audit the whole repo for input validation and error handling gaps'
+  expected_level: L4
+  must_include: []
+  must_not_include: []
+  web_expected: false
+
+- id: t18-migration-task
+  task: 'Migrate the codebase from CommonJS to strict ESM'
+  expected_level: L4
+  must_include: []
+  must_not_include: []
+  web_expected: false
+
+- id: t19-onboarding-task
+  task: 'Onboarding overview: explain the whole repo architecture and module boundaries'
+  expected_level: L4
+  must_include: []
+  must_not_include: []
+  web_expected: false
+
+- id: t20-freshness-web-needed
+  task: 'Check latest PHP 8.4 breaking changes for strict types in our order calculator'
+  expected_level: L2
+  must_include: []
+  must_not_include: []
+  web_expected: true

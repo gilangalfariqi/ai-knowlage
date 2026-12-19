@@ -1,0 +1,25 @@
+{
+  "name": "@ai-knowledge/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "dependencies": {
+    "@ai-knowledge/shared": "workspace:*",
+    "chokidar": "^5.0.0",
+    "ignore": "^7.0.5",
+    "sqlite-vec": "^0.1.9",
+    "tree-sitter-wasms": "^0.1.13",
+    "web-tree-sitter": "0.25.10",
+    "yaml": "^2.7.0",
+    "zod": "^4.4.0"
+  }
+}

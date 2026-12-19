@@ -1,0 +1,25 @@
+{
+  "name": "@ai-knowledge/mcp-stdio",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "aik-mcp-stdio": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "build:mcpb": "node scripts/pack-mcpb.mjs",
+    "dev": "tsx src/index.ts"
+  },
+  "dependencies": {
+    "@ai-knowledge/shared": "workspace:*",
+    "@modelcontextprotocol/client": "^2.6.0",
+    "@modelcontextprotocol/server": "^2.6.0",
+    "zod": "^4.4.0"
+  },
+  "devDependencies": {
+    "@ai-knowledge/core": "workspace:*",
+    "@ai-knowledge/daemon": "workspace:*",
+    "esbuild": "^0.28.0"
+  }
+}
