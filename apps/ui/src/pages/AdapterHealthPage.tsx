@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { uiStringsId as t } from '../i18n/id.js';
+import { uiStringsEn as t } from '../i18n/en.js';
 import { api } from '../lib/api.js';
 
 export function AdapterHealthPage() {
@@ -119,7 +119,7 @@ export function AdapterHealthPage() {
           {previewMutation.data.files.map((f) => (
             <div key={f.relPath}>
               <div className="font-mono text-xs font-semibold">
-                {f.relPath} ({f.changed ? 'berubah' : 'sama'})
+                {f.relPath} ({f.changed ? 'changed' : 'unchanged'})
               </div>
               <pre className="mt-1 max-h-60 overflow-auto rounded-lg bg-zinc-950 p-3 font-mono text-xs text-zinc-100">
                 {f.diff}

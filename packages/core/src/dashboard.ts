@@ -188,10 +188,10 @@ export function getProjectAdapterHealth(
       exists: true,
       ok,
       detail: !hasMarkers
-        ? 'Blok terkelola ai-knowledge belum ditemukan'
+        ? 'Managed ai-knowledge block not found'
         : lines > 150
-          ? `${String(lines)} baris (melebihi batas rekomendasi 150 baris)`
-          : `${String(lines)} baris, blok terkelola valid`,
+          ? `${String(lines)} lines (exceeds recommended 150-line limit)`
+          : `${String(lines)} lines, valid managed block`,
     });
   } else {
     checks.push({
@@ -199,7 +199,7 @@ export function getProjectAdapterHealth(
       relPath: rulesFile,
       exists: false,
       ok: false,
-      detail: 'Belum terpasang',
+      detail: 'Not installed',
     });
   }
 
@@ -208,11 +208,11 @@ export function getProjectAdapterHealth(
     const full = path.join(project.root_path, rel);
     const exists = fs.existsSync(full);
     let ok = false;
-    let detail = 'Belum terpasang';
+    let detail = 'Not installed';
     if (exists) {
       const content = fs.readFileSync(full, 'utf8');
       ok = content.includes(`name: ${skill}`);
-      detail = ok ? 'Terpasang dan frontmatter valid' : 'Frontmatter skill tidak sesuai';
+      detail = ok ? 'Installed with valid frontmatter' : 'Skill frontmatter mismatch';
     }
     checks.push({
       name: `Skill /${skill}`,

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { uiStringsId as t } from '../i18n/id.js';
+import { uiStringsEn as t } from '../i18n/en.js';
 import { api } from '../lib/api.js';
 
 export function AutomationPage() {
@@ -61,23 +61,23 @@ export function AutomationPage() {
       {digest && (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
-            <div className="text-xs text-zinc-500">Dokumen Basi (&gt;90 hari)</div>
+            <div className="text-xs text-zinc-500">Stale Docs (&gt;90 days)</div>
             <div className="mt-1 font-mono text-2xl font-semibold">{digest.staleDocs.length}</div>
           </div>
           <div className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
-            <div className="text-xs text-zinc-500">Peringatan Guard Ukuran</div>
+            <div className="text-xs text-zinc-500">Size Guard Warnings</div>
             <div className="mt-1 font-mono text-2xl font-semibold">
               {digest.sizeWarnings.length}
             </div>
           </div>
           <div className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
-            <div className="text-xs text-zinc-500">Temuan Drift Dokumen</div>
+            <div className="text-xs text-zinc-500">Doc Drift Findings</div>
             <div className="mt-1 font-mono text-2xl font-semibold">
               {digest.driftFindings.length}
             </div>
           </div>
           <div className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
-            <div className="text-xs text-zinc-500">Docs Dependency Stale</div>
+            <div className="text-xs text-zinc-500">Stale Dependency Docs</div>
             <div className="mt-1 font-mono text-2xl font-semibold">
               {digest.staleDependencies.length}
             </div>

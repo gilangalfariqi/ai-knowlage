@@ -17,7 +17,7 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
-import { uiStringsId as t } from '../i18n/id.js';
+import { uiStringsEn as t } from '../i18n/en.js';
 
 interface NavItem {
   to: string;

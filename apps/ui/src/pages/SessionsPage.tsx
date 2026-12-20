@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { uiStringsId as t } from '../i18n/id.js';
+import { uiStringsEn as t } from '../i18n/en.js';
 import { api } from '../lib/api.js';
 
 export function SessionsPage() {
@@ -37,7 +37,7 @@ export function SessionsPage() {
                   {s.planId && <span className="font-mono text-xs text-zinc-400">{s.planId}</span>}
                   {s.escalatedFrom && (
                     <span className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-[10px] text-amber-800 dark:bg-amber-950 dark:text-amber-300">
-                      eskalasi dari {s.escalatedFrom}
+                      escalated from {s.escalatedFrom}
                     </span>
                   )}
                 </div>
@@ -48,9 +48,9 @@ export function SessionsPage() {
 
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500">
                 <span className="font-mono">
-                  Token ({t.estimateLabel}): {s.estTokens} / baseline {s.baselineTokens}
+                  Tokens ({t.estimateLabel}): {s.estTokens} / baseline {s.baselineTokens}
                 </span>
-                <span>Panggilan MCP tertaut: {s.linkedMcpCalls.length}</span>
+                <span>Linked MCP calls: {s.linkedMcpCalls.length}</span>
               </div>
 
               {s.linkedMcpCalls.length > 0 && (

@@ -94,12 +94,12 @@ describe('UI E2E Flows: Router Playground & Handoff/Inbox', () => {
     vi.stubGlobal('fetch', fetchMock);
     renderAt('/playground');
 
-    const taskInput = await screen.findByLabelText('Deskripsi Tugas');
+    const taskInput = await screen.findByLabelText('Task Description');
     fireEvent.change(taskInput, {
-      target: { value: 'Perbaiki pembulatan di src/lib/currency.ts' },
+      target: { value: 'Fix rounding in src/lib/currency.ts' },
     });
 
-    const runBtn = screen.getByRole('button', { name: 'Jalankan Simulasi' });
+    const runBtn = screen.getByRole('button', { name: 'Run Simulation' });
     fireEvent.click(runBtn);
 
     await waitFor(() => {
@@ -181,13 +181,11 @@ describe('UI E2E Flows: Router Playground & Handoff/Inbox', () => {
 
     expect(await screen.findByText('Brief Checkout WhatsApp')).toBeTruthy();
 
-    const approveBtn = screen.getByRole('button', { name: 'Setujui & Simpan' });
+    const approveBtn = screen.getByRole('button', { name: 'Approve & Save' });
     fireEvent.click(approveBtn);
 
     await waitFor(() => {
-      expect(
-        screen.getByText('Inbox bersih! Belum ada brief atau usulan yang menunggu persetujuan.'),
-      ).toBeTruthy();
+      expect(screen.getByText('Inbox is clear! No pending briefs or proposals.')).toBeTruthy();
     });
     expect(screen.getByText('br_101')).toBeTruthy();
   });

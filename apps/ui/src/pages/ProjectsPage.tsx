@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { uiStringsId as t } from '../i18n/id.js';
+import { uiStringsEn as t } from '../i18n/en.js';
 import { api } from '../lib/api.js';
 
 export function ProjectsPage() {
@@ -106,7 +106,7 @@ export function ProjectsPage() {
                 <div className="font-semibold">{proj.name}</div>
                 <div className="font-mono text-xs text-zinc-500">{proj.root_path}</div>
                 <div className="mt-1 text-xs text-zinc-400">
-                  Indeks terakhir: {proj.last_indexed_at ?? 'belum pernah'}
+                  Last indexed: {proj.last_indexed_at ?? 'never'}
                 </div>
               </div>
               <div className="flex gap-2">
@@ -142,8 +142,8 @@ export function ProjectsPage() {
             </h2>
             {repoMapQuery.data && (
               <span className="font-mono text-xs text-zinc-500">
-                {repoMapQuery.data.includedFiles}/{repoMapQuery.data.totalFiles} file • ~
-                {repoMapQuery.data.estimatedTokens} token ({t.estimateLabel})
+                {repoMapQuery.data.includedFiles}/{repoMapQuery.data.totalFiles} files • ~
+                {repoMapQuery.data.estimatedTokens} tokens ({t.estimateLabel})
               </span>
             )}
           </div>

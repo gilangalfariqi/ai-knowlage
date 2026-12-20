@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { uiStringsId as t } from '../i18n/id.js';
+import { uiStringsEn as t } from '../i18n/en.js';
 import { api } from '../lib/api.js';
 
 export function DashboardPage() {
@@ -33,7 +33,7 @@ export function DashboardPage() {
         <div className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
           <div className="text-xs font-medium text-zinc-500">{t.dashboard.tokensSaved}</div>
           <div className="mt-2 font-mono text-2xl font-semibold text-emerald-600 dark:text-emerald-400">
-            {d.estimatedTokensSaved.toLocaleString('id-ID')}
+            {d.estimatedTokensSaved.toLocaleString('en-US')}
           </div>
           <div className="mt-1 text-xs text-zinc-400">{t.estimateNote}</div>
         </div>
@@ -48,7 +48,7 @@ export function DashboardPage() {
           <div className="text-xs font-medium text-zinc-500">{t.dashboard.orphanCallRate}</div>
           <div className="mt-2 font-mono text-2xl font-semibold">{d.orphanCallRatePct}%</div>
           <div className="mt-1 text-xs text-zinc-400">
-            {d.orphanCallCount} / {d.totalMcpCalls} panggilan MCP
+            {d.orphanCallCount} / {d.totalMcpCalls} MCP calls
           </div>
         </div>
 
@@ -57,7 +57,7 @@ export function DashboardPage() {
           <div className="mt-2 font-mono text-2xl font-semibold text-amber-600 dark:text-amber-400">
             {d.pendingInboxCount}
           </div>
-          <div className="mt-1 text-xs text-zinc-400">Total dokumen vault: {d.totalDocs}</div>
+          <div className="mt-1 text-xs text-zinc-400">Total vault docs: {d.totalDocs}</div>
         </div>
       </div>
 
@@ -94,9 +94,9 @@ export function DashboardPage() {
                   </div>
                   <div className="text-right font-mono text-xs text-zinc-500">
                     <div>
-                      {p.fileCount} file • {p.symbolCount} symbol
+                      {p.fileCount} files • {p.symbolCount} symbols
                     </div>
-                    <div>{p.lastIndexedAt ?? 'belum diindeks'}</div>
+                    <div>{p.lastIndexedAt ?? 'not indexed yet'}</div>
                   </div>
                 </div>
               ))
@@ -116,9 +116,9 @@ export function DashboardPage() {
                 <tr className="border-b border-zinc-200 text-zinc-500 dark:border-zinc-800">
                   <th className="py-2 pr-3">Level</th>
                   <th className="py-2 pr-3">Project</th>
-                  <th className="py-2 pr-3">Tugas</th>
-                  <th className="py-2 pr-3">Token (estimasi)</th>
-                  <th className="py-2">Waktu</th>
+                  <th className="py-2 pr-3">Task</th>
+                  <th className="py-2 pr-3">Tokens (estimate)</th>
+                  <th className="py-2">Time</th>
                 </tr>
               </thead>
               <tbody>

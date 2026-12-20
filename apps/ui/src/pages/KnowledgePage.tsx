@@ -1,22 +1,22 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { MarkdownEditor } from '../components/MarkdownEditor.js';
-import { uiStringsId as t } from '../i18n/id.js';
+import { uiStringsEn as t } from '../i18n/en.js';
 import { api } from '../lib/api.js';
 
 const NEW_DOC_TEMPLATE = [
   '---',
-  'title: Judul Dokumen Baru',
+  'title: New Document Title',
   'type: convention',
   'tags: [general]',
-  'read_when: Saat mengerjakan modul terkait',
-  'status: active',
+  'read_when: When working on the related module',
+  'status: proposed',
   '---',
   '',
-  'TL;DR: Ringkas aturan utama dalam 3-5 baris.',
+  'TL;DR: Summarize the key rule or decision in 3-5 lines.',
   '',
-  '## Detail',
-  'Tulis panduan lengkap di sini.',
+  '## Details',
+  'Write the full guide here.',
   '',
 ].join('\n');
 
@@ -74,7 +74,7 @@ export function KnowledgePage() {
           <button
             type="button"
             onClick={() => {
-              setSelectedPath('conventions/baru.md');
+              setSelectedPath('conventions/new-doc.md');
               setMarkdown(NEW_DOC_TEMPLATE);
               setNotice(null);
             }}
