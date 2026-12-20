@@ -17,7 +17,7 @@ AI coding agents burn tokens and lose consistency when they repeatedly grep enti
 - **Tree-sitter Code Indexer & Repo Map** — Incremental SHA-256 indexing for **TypeScript, TSX, JavaScript, PHP, and Dart** (plus Markdown/line fallback) with centrality-ranked repo maps and scoped `read_range` reads.
 - **Git-Backed Markdown Knowledge Vault + Team Mode** — Markdown is the single source of truth; SQLite (`node:sqlite` + FTS5 + optional `sqlite-vec`) is a rebuildable cache. Supports evidence lifecycle (`proposed → verified → approved → deprecated`), CI validation (`aik validate`), and safe Git PR workflows (`aik sync`, `aik publish`).
 - **Two-Tool Bridge: Claude Desktop ↔ Antigravity** — Plan & brainstorm in **Claude Desktop** (`.mcpb` one-click bundle) → save briefs to Inbox → review/approve in the **Localhost Studio UI** → execute in **Antigravity** via `/ctx` and capture lessons via `/wrap`.
-- **10 Curated Engineering Agent Skills** — Includes `ai-knowledge-router`, `ctx`, `wrap`, `ponytail` (strict YAGNI), `anti-slop-frontend`, `anti-slop-backend`, `security-hardening`, `systematic-debugging`, `tdd-verification`, and `perf-profiler`.
+- **18 Curated Engineering Agent Skills** — Covers deterministic context routing (`ai-knowledge-router`, `ctx`, `wrap`), security (`security-hardening`, `cloudflare-edge-security`), code review & architecture (`pr-code-review`, `adr-writer`, `incident-postmortem`, `migration-planner`, `api-contract-sync`, `ponytail`), UI/UX & backend craft (`anti-slop-frontend`, `ux-accessibility-craft`, `anti-slop-backend`, `backend-resilience-patterns`), and quality (`systematic-debugging`, `tdd-verification`, `perf-profiler`).
 
 ---
 
@@ -100,7 +100,7 @@ node packages/cli/dist/index.js generate my-app
 node packages/cli/dist/index.js serve
 ```
 
-- **Localhost Studio UI**: `http://127.0.0.1:4317` (Dashboard, Projects, Knowledge CodeMirror editor, Router Playground, Policy editor, Handoff/Inbox, Sessions, Web Cache, Automation, Adapter Health)
+- **Localhost Studio UI**: `http://127.0.0.1:4317` (Dashboard with Token & Cost Savings ROI, live `EN / ID` language toggle, `Ctrl+K` Command Palette with Vault search & quick actions, Projects, Knowledge CodeMirror editor, Router Playground, Policy editor, Handoff/Inbox, Sessions, Web Cache, Automation, Adapter Health)
 - **MCP Streamable HTTP**: `http://127.0.0.1:4317/mcp`
 - **Health Endpoint**: `http://127.0.0.1:4317/health`
 

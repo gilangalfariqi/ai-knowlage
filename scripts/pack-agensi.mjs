@@ -100,7 +100,7 @@ const addFile = (zipName, srcPath) => {
 addFile('SKILL.md', path.join(REPO_ROOT, 'marketplace', 'agensi', 'SKILL.md'));
 addFile('LICENSE', path.join(REPO_ROOT, 'LICENSE'));
 
-// 2. All 10 curated skills
+// 2. All curated skills (.agents/skills/*/SKILL.md)
 const skillsRoot = path.join(REPO_ROOT, '.agents', 'skills');
 for (const dir of fs.readdirSync(skillsRoot, { withFileTypes: true })) {
   if (!dir.isDirectory()) continue;

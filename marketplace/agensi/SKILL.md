@@ -13,17 +13,11 @@ A complete, offline-first skill and MCP toolkit that cuts agent token waste by ~
 
 ## What Is Included in This Bundle
 
-1. **10 Modular Engineering Skills (`skills/`)**:
-   - `ai-knowledge-router` — Deterministic L0–L4 context routing before reading files.
-   - `ctx` — `/ctx <task>` kickoff workflow (loads active briefs + routed context).
-   - `wrap` — `/wrap` end-of-task capture into human-reviewed Inbox.
-   - `ponytail` — Strict YAGNI & minimal-code ladder (_the best code is the code you never wrote_).
-   - `anti-slop-frontend` — Bans generic AI UI templates; enforces crisp hierarchy & real UX states.
-   - `anti-slop-backend` — Strict Zod boundary validation, pure domain core, parameterized SQL.
-   - `security-hardening` — Localhost binding, `realpath` containment, secret/PII & prompt-injection defense.
-   - `systematic-debugging` — Root-cause-first 5-step debugging loop.
-   - `tdd-verification` — Evidence-before-claims test & check gate.
-   - `perf-profiler` — Measure-first benchmarking & I/O waterfall elimination.
+1. **18 Modular Engineering Skills (`skills/`)**:
+   - **Context & Knowledge Workflow**: `ai-knowledge-router`, `ctx`, `wrap`, `adr-writer`, `incident-postmortem`.
+   - **Security & Edge Hardening**: `security-hardening` (local-first loopback, `realpath`, prompt-injection defense), `cloudflare-edge-security` (WAF/rate limits, Zero Trust Access JWT, CSP/HSTS, Turnstile, SSRF & HMAC webhooks).
+   - **Code Review, DX & Architecture**: `pr-code-review` (high-signal, zero-nitpick PR review), `ponytail` (strict YAGNI), `migration-planner` (safe L4 expand-and-contract), `api-contract-sync` (zero-drift shared schemas).
+   - **Frontend, Backend, Testing & Performance**: `anti-slop-frontend`, `ux-accessibility-craft` (WCAG 2.2 AA & keyboard-first ergonomics), `anti-slop-backend`, `backend-resilience-patterns` (idempotency, timeouts, transactions), `systematic-debugging`, `tdd-verification`, `perf-profiler`.
 2. **Claude Desktop 1-Click Extension (`bundles/ai-knowledge.mcpb`)**:
    - Install directly via Claude Desktop → Settings → Desktop app → Advanced → Install Extension.
 3. **Turnkey Stack Policies & Team Governance Templates (`templates/`)**:
