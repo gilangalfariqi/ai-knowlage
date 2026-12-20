@@ -58,16 +58,27 @@ export const DocTypeSchema = z.enum([
 ]);
 export type DocType = z.infer<typeof DocTypeSchema>;
 
-export const DocStatusSchema = z.enum(['draft', 'active', 'deprecated']);
+export const DocStatusSchema = z.enum([
+  'draft',
+  'proposed',
+  'verified',
+  'approved',
+  'active',
+  'deprecated',
+]);
 export type DocStatus = z.infer<typeof DocStatusSchema>;
 
 export const DocFrontmatterSchema = z.object({
+  id: z.string().optional(),
   title: z.string().min(1, 'title is required'),
   type: DocTypeSchema,
   tags: z.array(z.string()).default([]),
+  applies_to: z.array(z.string()).default([]),
   read_when: z.string().min(1, 'read_when is required'),
   status: DocStatusSchema.default('active'),
   owner: z.string().default(''),
+  verified_by: z.string().optional(),
+  supersedes: z.string().nullable().optional(),
   last_reviewed: z.string().nullable().optional(),
   sources: z.array(z.string()).default([]),
 });

@@ -1,0 +1,37 @@
+# Preset policy.yaml for Laravel / PHP projects
+profiles:
+  antigravity:
+    budget_tokens: 18000
+    max_file_tokens: 3500
+  claude-desktop:
+    budget_tokens: 8000
+    max_file_tokens: 2000
+rules:
+  - name: pure-question
+    when: { task_type: question, no_project_symbols: true }
+    level: L0
+  - name: has-trace
+    when: { has_stack_trace: true }
+    level: L1
+  - name: explicit-path
+    when: { explicit_paths_min: 1 }
+    level: L1
+  - name: repo-wide
+    when: { scope: repo_wide }
+    level: L4
+  - name: audit-migrate
+    when: { task_type_in: [migration, audit, onboarding] }
+    level: L4
+  - name: cross-module
+    when: { scope: cross_module }
+    level: L3
+  - name: resolved-symbols
+    when: { resolved_symbols_min: 1, resolved_symbols_max: 3 }
+    level: L1
+default_level: L2
+web:
+  triggers: [freshness_terms, missing_dep_docs, unknown_error]
+  cache_ttl_days: 30
+  allow_domains: [laravel.com, php.net, livewire.laravel.com]
+full_scan:
+  confirm: true

@@ -4,6 +4,7 @@ import {
   auditProjectDependencyDocs,
   buildRepoMap,
   generateWeeklyDigest,
+  getDashboardMetrics,
   getProjectAdapterHealth,
   getProjectByName,
   indexProject,
@@ -11,11 +12,14 @@ import {
   initializeAikState,
   listProjects,
   openDatabase,
+  publishVaultChanges,
   registerProject,
   reindexProject,
   resolveAikPaths,
   routeContext,
   runEvalSuite,
+  syncVaultRepo,
+  validateVault,
   watchProject,
 } from '@ai-knowledge/core';
 import { DEFAULT_DAEMON_PORT, startDaemonServer } from '@ai-knowledge/daemon';
@@ -92,6 +96,10 @@ export async function runCli(argv: string[], io: CliIo = DEFAULT_IO): Promise<nu
         '  aik generate <project> [--dry-run]',
         '  aik eval [--project <name>] [--tasks-dir <dir>]',
         '  aik deps --project <name>',
+        '  aik validate [--vault <dir>] [--json]',
+        '  aik sync [--vault <dir>] [--json]',
+        '  aik publish --branch <name> [--message <msg>] [--dry-run] [--json]',
+        '  aik status [--json]',
         '  aik digest',
         '  aik doctor',
         '  aik serve [--port <n>]',
@@ -309,6 +317,90 @@ export async function runCli(argv: string[], io: CliIo = DEFAULT_IO): Promise<nu
         for (const item of audit.items.filter((i) => i.status === 'stale')) {
           io.stdout(
             `  [stale] ${item.name}@${item.version} (existing=${item.existingDocPath ?? 'none'} -> expected=${item.expectedDocPath})`,
+          );
+        }
+        return 0;
+      }
+
+      if (command === 'validate') {
+        const init = initializeAikState();
+        const vaultDir = parseFlagValue(rest, '--vault') ?? init.config.vaultDir;
+        const asJson = rest.includes('--json');
+        const report = validateVault(vaultDir);
+        if (asJson) {
+          io.stdout(JSON.stringify(report, null, 2));
+        } else {
+          io.stdout(
+            `Vault Validation (${report.vaultDir}): ${report.valid ? 'PASS' : 'FAIL'} — docs=${String(report.totalDocs)}, errors=${String(report.errorCount)}, warnings=${String(report.warningCount)}`,
+          );
+          for (const issue of report.issues) {
+            const line = `  [${issue.severity}:${issue.code}] ${issue.relPath}: ${issue.message}`;
+            if (issue.severity === 'error') {
+              io.stderr(line);
+            } else {
+              io.stdout(line);
+            }
+          }
+        }
+        return report.valid ? 0 : 1;
+      }
+
+      if (command === 'sync') {
+        const init = initializeAikState();
+        const vaultDir = parseFlagValue(rest, '--vault') ?? init.config.vaultDir;
+        const asJson = rest.includes('--json');
+        const result = syncVaultRepo(handle.db, vaultDir);
+        if (asJson) {
+          io.stdout(JSON.stringify(result, null, 2));
+        } else {
+          io.stdout(
+            `Vault Sync (${result.vaultDir}): gitSynced=${String(result.gitSynced)} | indexed=${String(result.indexReport.indexedDocs)} | unchanged=${String(result.indexReport.unchangedDocs)}`,
+          );
+          io.stdout(`  ${result.gitMessage}`);
+        }
+        return 0;
+      }
+
+      if (command === 'publish') {
+        const init = initializeAikState();
+        const vaultDir = parseFlagValue(rest, '--vault') ?? init.config.vaultDir;
+        const branchName = parseFlagValue(rest, '--branch');
+        const commitMessage =
+          parseFlagValue(rest, '--message') ?? 'docs(vault): publish validated knowledge entries';
+        const dryRun = rest.includes('--dry-run');
+        const asJson = rest.includes('--json');
+
+        if (!branchName) {
+          io.stderr(
+            'Usage: aik publish --branch <name> [--message <msg>] [--vault <dir>] [--dry-run] [--json]',
+          );
+          return 1;
+        }
+        const result = publishVaultChanges(vaultDir, { branchName, commitMessage, dryRun });
+        if (asJson) {
+          io.stdout(JSON.stringify(result, null, 2));
+        } else {
+          io.stdout(
+            `Vault Publish (${result.dryRun ? 'DRY RUN' : 'COMMITTED'}): branch=${result.branchName}, files=${String(result.changedFiles.length)}${result.commitHash ? `, commit=${result.commitHash}` : ''}`,
+          );
+          io.stdout(`  ${result.nextStepHint}`);
+        }
+        return 0;
+      }
+
+      if (command === 'status') {
+        const asJson = rest.includes('--json');
+        const metrics = getDashboardMetrics(handle.db);
+        if (asJson) {
+          io.stdout(JSON.stringify(metrics, null, 2));
+        } else {
+          io.stdout(
+            [
+              'AI Knowledge Hub Status:',
+              `  Projects: ${String(metrics.projects.length)} | Vault docs: ${String(metrics.totalDocs)} | Pending inbox: ${String(metrics.pendingInboxCount)}`,
+              `  Router plans: ${String(metrics.totalPlans)} | Est. tokens saved: ${String(metrics.estimatedTokensSaved)} (estimate)`,
+              `  MCP calls: ${String(metrics.totalMcpCalls)} | Orphan-call rate: ${String(metrics.orphanCallRatePct)}%`,
+            ].join('\n'),
           );
         }
         return 0;

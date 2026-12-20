@@ -253,6 +253,16 @@ export function searchKnowledge(
       }
     }
 
+    const baseScore = 1 / (60 + i + 1);
+    let statusBoost = 1.0;
+    if (row.status === 'verified' || row.status === 'approved') {
+      statusBoost = 1.2;
+    } else if (row.status === 'deprecated') {
+      statusBoost = 0.4;
+    }
+    const projectBoost =
+      filters?.project && row.rel_path.startsWith(`projects/${filters.project}/`) ? 1.15 : 1.0;
+
     const snippet = row.content.length > 600 ? `${row.content.slice(0, 597)}...` : row.content;
     hits.push({
       docId: row.doc_id,
@@ -264,7 +274,7 @@ export function searchKnowledge(
       readWhen: row.read_when,
       tags,
       snippet,
-      score: Math.round((1 / (60 + i + 1)) * 100000) / 100000,
+      score: Math.round(baseScore * statusBoost * projectBoost * 100000) / 100000,
       estimatedTokens: row.est_tokens,
     });
 
@@ -273,5 +283,6 @@ export function searchKnowledge(
     }
   }
 
+  hits.sort((a, b) => b.score - a.score);
   return hits;
 }

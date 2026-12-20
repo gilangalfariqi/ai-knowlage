@@ -121,3 +121,19 @@ export function isDeniedPath(relPath: string): boolean {
 export function containsSecret(text: string): boolean {
   return SECRET_CONTENT_PATTERNS.some((pattern) => pattern.test(text));
 }
+
+const PII_PATTERNS: readonly RegExp[] = [
+  // Connection strings with embedded credentials (e.g. postgres://user:pass@host)
+  /\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis|amqp):\/\/[^:\s/@]+:[^@\s/]+@[^\s/]+/i,
+  // Personal emails (excluding safe example/test domains)
+  /\b[a-zA-Z0-9._%+-]+@(?!example\.(?:com|org|test)|localhost|test\.local)[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}\b/,
+  // Credit card / 16-digit numeric ID blocks (e.g., NIK / card numbers)
+  /\b(?:\d{4}[-\s]?){3}\d{4}\b/,
+];
+
+/**
+ * Detects common PII or credential-bearing connection strings in knowledge docs.
+ */
+export function containsPii(text: string): boolean {
+  return PII_PATTERNS.some((pattern) => pattern.test(text));
+}

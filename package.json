@@ -18,6 +18,7 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "pack:agensi": "node scripts/pack-agensi.mjs",
     "test": "vitest run"
   },
   "devDependencies": {

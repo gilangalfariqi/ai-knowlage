@@ -38,6 +38,9 @@ jobs:
       - name: Package Claude Desktop .mcpb bundle
         run: pnpm --filter @ai-knowledge/mcp-stdio build:mcpb
 
+      - name: Package Agensi.io skill bundle (.zip)
+        run: pnpm pack:agensi
+
       - name: Typecheck
         run: pnpm typecheck
 
@@ -50,9 +53,11 @@ jobs:
       - name: Run tests
         run: pnpm test
 
-      - name: Upload .mcpb artifact
+      - name: Upload .mcpb and Agensi.io bundles
         uses: actions/upload-artifact@v4
         with:
-          name: ai-knowledge-mcpb
-          path: packages/mcp-stdio/dist/ai-knowledge.mcpb
+          name: ai-knowledge-bundles
+          path: |
+            packages/mcp-stdio/dist/ai-knowledge.mcpb
+            dist/ai-knowledge-agensi.zip
           retention-days: 14

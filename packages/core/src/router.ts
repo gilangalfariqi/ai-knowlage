@@ -9,6 +9,7 @@ import type {
   ProjectRecord,
   RouteContextInput,
 } from '@ai-knowledge/shared';
+import { RetrievalCache } from './cache.js';
 import { loadProjectPolicy, resolveClientProfile } from './policy.js';
 import { buildRepoMap } from './repo-map.js';
 import { searchCode, searchKnowledge } from './search.js';
@@ -18,6 +19,16 @@ import type { ExtractedSignals } from './signals.js';
 const LEVEL_SEQUENCE: readonly ContextLevel[] = ['L0', 'L1', 'L2', 'L3', 'L4'];
 
 const DEFAULT_SKIP_PATTERNS = ['node_modules/**', 'dist/**', 'vendor/**', 'build/**', '.git/**'];
+
+const routeCache = new RetrievalCache<ContextPlan>(250);
+
+export function clearRouteCache(): void {
+  routeCache.clear();
+}
+
+export function getRouteCacheStats(): { size: number; hits: number; misses: number } {
+  return routeCache.stats();
+}
 
 function matchesCondition(cond: PolicyCondition, signals: ExtractedSignals): boolean {
   if (cond.task_type !== undefined && signals.task_type !== cond.task_type) {
@@ -405,12 +416,42 @@ export function routeContext(
   input: RouteContextInput,
   client = 'antigravity',
 ): ContextPlan {
+  const docCountRow = db.prepare('SELECT COUNT(*) AS cnt FROM docs').get() as { cnt: number };
+  const webCacheRow = db.prepare('SELECT COUNT(*) AS cnt FROM web_cache').get() as { cnt: number };
+  const cacheKey = JSON.stringify([
+    project.id,
+    project.last_indexed_at ?? 'none',
+    docCountRow.cnt,
+    webCacheRow.cnt,
+    client,
+    input.task,
+    input.hints?.files ?? [],
+    input.hints?.stack_trace ?? '',
+  ]);
+
+  const cached = routeCache.get(cacheKey);
+  if (cached) {
+    return cached;
+  }
+
   const policy = loadProjectPolicy(project.root_path);
   const signals = extractSignals(db, project, input);
   const { level, ruleName } = evaluatePolicyLevel(policy, signals);
 
   const reason = `rule '${ruleName}' matched (task_type=${signals.task_type}, scope=${signals.scope}, paths=${String(signals.explicit_paths.length)}, symbols=${String(signals.symbols.length)})`;
-  return buildPlanForLevel(db, project, policy, client, input.task, signals, level, reason, null);
+  const plan = buildPlanForLevel(
+    db,
+    project,
+    policy,
+    client,
+    input.task,
+    signals,
+    level,
+    reason,
+    null,
+  );
+  routeCache.set(cacheKey, plan);
+  return plan;
 }
 
 export function escalateContext(

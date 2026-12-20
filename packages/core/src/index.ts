@@ -11,6 +11,7 @@ export {
   assertPathInsideRoot,
   isDeniedPath,
   containsSecret,
+  containsPii,
 } from './security.js';
 
 export { MIGRATIONS } from './db/migrations.js';
@@ -84,7 +85,13 @@ export type { DashboardMetrics, AdapterHealthCheck, ProjectAdapterHealth } from 
 export { extractSignals } from './signals.js';
 export type { StackTraceLocation, ExtractedSignals } from './signals.js';
 
-export { evaluatePolicyLevel, routeContext, escalateContext } from './router.js';
+export {
+  evaluatePolicyLevel,
+  routeContext,
+  escalateContext,
+  clearRouteCache,
+  getRouteCacheStats,
+} from './router.js';
 
 export { readFileRange } from './read-range.js';
 
@@ -136,3 +143,11 @@ export type {
   SessionLogEntry,
   AutomationJobKind,
 } from './automation.js';
+
+export { RetrievalCache } from './cache.js';
+
+export { computeJaccardSimilarity, validateVault } from './validator.js';
+export type { ValidationIssue, VaultValidationReport } from './validator.js';
+
+export { withStateLock, syncVaultRepo, publishVaultChanges } from './team-git.js';
+export type { VaultSyncResult, PublishVaultOptions, PublishVaultResult } from './team-git.js';
