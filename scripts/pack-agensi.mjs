@@ -96,8 +96,9 @@ const addFile = (zipName, srcPath) => {
   entries.push({ name: zipName, data: fs.readFileSync(srcPath) });
 };
 
-// 1. Required root SKILL.md
+// 1. Required root SKILL.md + LICENSE
 addFile('SKILL.md', path.join(REPO_ROOT, 'marketplace', 'agensi', 'SKILL.md'));
+addFile('LICENSE', path.join(REPO_ROOT, 'LICENSE'));
 
 // 2. All 10 curated skills
 const skillsRoot = path.join(REPO_ROOT, '.agents', 'skills');
