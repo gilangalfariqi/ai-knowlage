@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { uiStringsEn as t } from '../i18n/en.js';
+import { useI18n } from '../i18n/I18nContext.js';
 import { api } from '../lib/api.js';
 
 export function WebCachePage() {
+  const { t } = useI18n();
   const qc = useQueryClient();
   const query = useQuery({
     queryKey: ['web-cache'],

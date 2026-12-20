@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
-import { uiStringsEn as t } from '../i18n/en.js';
+import { useI18n } from '../i18n/I18nContext.js';
 import { api } from '../lib/api.js';
 
 export function SessionsPage() {
+  const { t } = useI18n();
   const query = useQuery({
     queryKey: ['sessions'],
     queryFn: api.listSessions,

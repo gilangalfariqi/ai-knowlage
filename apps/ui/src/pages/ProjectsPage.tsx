@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { uiStringsEn as t } from '../i18n/en.js';
+import { useI18n } from '../i18n/I18nContext.js';
 import { api } from '../lib/api.js';
 
 export function ProjectsPage() {
+  const { t } = useI18n();
   const qc = useQueryClient();
   const [name, setName] = useState('');
   const [rootPath, setRootPath] = useState('');

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { MarkdownEditor } from '../components/MarkdownEditor.js';
-import { uiStringsEn as t } from '../i18n/en.js';
+import { useI18n } from '../i18n/I18nContext.js';
 import { api } from '../lib/api.js';
 
 const NEW_DOC_TEMPLATE = [
@@ -21,6 +21,7 @@ const NEW_DOC_TEMPLATE = [
 ].join('\n');
 
 export function KnowledgePage() {
+  const { t } = useI18n();
   const qc = useQueryClient();
   const [selectedPath, setSelectedPath] = useState('');
   const [markdown, setMarkdown] = useState('');

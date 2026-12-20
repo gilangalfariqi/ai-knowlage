@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { uiStringsEn as t } from '../i18n/en.js';
+import { useI18n } from '../i18n/I18nContext.js';
 import { api } from '../lib/api.js';
 import type { InboxItem } from '../lib/api.js';
 
 export function HandoffPage() {
+  const { t } = useI18n();
   const qc = useQueryClient();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState('');

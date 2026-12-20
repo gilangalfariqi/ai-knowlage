@@ -24,6 +24,16 @@ function renderAt(initialRoute: string) {
 describe('UI E2E Flows: Router Playground & Handoff/Inbox', () => {
   beforeEach(() => {
     setApiTokenForTest('ui-test-token');
+    if (typeof globalThis.ResizeObserver === 'undefined') {
+      vi.stubGlobal(
+        'ResizeObserver',
+        class ResizeObserver {
+          observe(): void {}
+          unobserve(): void {}
+          disconnect(): void {}
+        },
+      );
+    }
   });
 
   afterEach(() => {
@@ -188,5 +198,82 @@ describe('UI E2E Flows: Router Playground & Handoff/Inbox', () => {
       expect(screen.getByText('Inbox is clear! No pending briefs or proposals.')).toBeTruthy();
     });
     expect(screen.getByText('br_101')).toBeTruthy();
+  });
+
+  it('displays Dashboard ROI savings, toggles EN/ID language live, and opens Ctrl+K Command Palette', async () => {
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      const url =
+        typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.endsWith('/api/dashboard')) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              totalPlans: 12,
+              estimatedTokensUsed: 40000,
+              estimatedBaselineTokens: 160000,
+              estimatedTokensSaved: 120000,
+              levelDistribution: [
+                { level: 'L0', count: 2 },
+                { level: 'L1', count: 7 },
+                { level: 'L2', count: 3 },
+              ],
+              webNeededCount: 1,
+              totalMcpCalls: 20,
+              orphanCallCount: 1,
+              orphanCallRatePct: 5,
+              pendingInboxCount: 0,
+              totalDocs: 4,
+              projects: [],
+              recentLogs: [],
+            }),
+            { status: 200, headers: { 'content-type': 'application/json' } },
+          ),
+        );
+      }
+      if (url.endsWith('/api/knowledge')) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              docs: [
+                {
+                  id: 1,
+                  path: 'conventions/cloudflare-security.md',
+                  title: 'Cloudflare Edge Security Baseline',
+                  type: 'convention',
+                  tags: ['security', 'cloudflare'],
+                  readWhen: 'always',
+                  status: 'approved',
+                  owner: 'platform',
+                  lastReviewed: '2026-12-20',
+                  estimatedTokens: 320,
+                  updatedAt: '2026-12-20',
+                },
+              ],
+            }),
+            { status: 200, headers: { 'content-type': 'application/json' } },
+          ),
+        );
+      }
+      return Promise.resolve(new Response('{}', { status: 200 }));
+    });
+
+    vi.stubGlobal('fetch', fetchMock);
+    renderAt('/');
+
+    expect(await screen.findByText('Token & Cost Savings ROI')).toBeTruthy();
+    expect(screen.getByText('75%')).toBeTruthy();
+    expect(screen.getByText('$0.36')).toBeTruthy();
+
+    // Toggle EN -> ID live
+    const langBtn = screen.getByRole('button', { name: 'Switch Language (EN / ID)' });
+    fireEvent.click(langBtn);
+
+    expect(await screen.findByText('Dashboard Konteks')).toBeTruthy();
+    expect(screen.getByText('ROI Penghematan Token & Biaya')).toBeTruthy();
+
+    // Open Command Palette via Ctrl+K and verify Vault docs appear
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+    expect(await screen.findByRole('dialog', { name: 'Command Palette' })).toBeTruthy();
+    expect(await screen.findByText('Cloudflare Edge Security Baseline')).toBeTruthy();
   });
 });

@@ -1,9 +1,10 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { uiStringsEn as t } from '../i18n/en.js';
+import { useI18n } from '../i18n/I18nContext.js';
 import { api } from '../lib/api.js';
 
 export function PlaygroundPage() {
+  const { t } = useI18n();
   const projectsQuery = useQuery({
     queryKey: ['projects'],
     queryFn: api.listProjects,

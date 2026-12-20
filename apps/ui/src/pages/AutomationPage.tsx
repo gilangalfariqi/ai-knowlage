@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { uiStringsEn as t } from '../i18n/en.js';
+import { useI18n } from '../i18n/I18nContext.js';
 import { api } from '../lib/api.js';
 
 export function AutomationPage() {
+  const { t } = useI18n();
   const qc = useQueryClient();
   const digestQuery = useQuery({ queryKey: ['digest'], queryFn: api.getDigest });
   const jobsQuery = useQuery({ queryKey: ['jobs'], queryFn: api.listJobs });
