@@ -189,4 +189,28 @@ export const MIGRATIONS: readonly Migration[] = [
       );
     `,
   },
+  {
+    version: 2,
+    name: 'ai_usage_events',
+    sql: `
+      CREATE TABLE IF NOT EXISTS ai_usage_events (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        ts TEXT NOT NULL DEFAULT (datetime('now')),
+        provider TEXT NOT NULL DEFAULT 'gemini',
+        model TEXT NOT NULL,
+        source TEXT NOT NULL DEFAULT 'antigravity',
+        project TEXT,
+        input_tokens INTEGER NOT NULL DEFAULT 0,
+        output_tokens INTEGER NOT NULL DEFAULT 0,
+        total_tokens INTEGER NOT NULL DEFAULT 0,
+        est_cost_usd REAL NOT NULL DEFAULT 0,
+        latency_ms INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'ok',
+        note TEXT NOT NULL DEFAULT ''
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_ai_usage_ts ON ai_usage_events(ts DESC);
+      CREATE INDEX IF NOT EXISTS idx_ai_usage_model ON ai_usage_events(provider, model);
+    `,
+  },
 ];

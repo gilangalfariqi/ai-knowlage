@@ -129,7 +129,10 @@ export {
   STALE_DOC_DAYS,
   detectDocDrift,
   checkSizeGuards,
+  computeKnowledgeHealth,
+  suggestKnowledgeTopics,
   generateWeeklyDigest,
+  generateAutomationInsights,
   runAutomationJob,
   listJobs,
   renderPostCommitHookScript,
@@ -139,6 +142,11 @@ export type {
   DriftFinding,
   SizeGuardWarning,
   WeeklyDigest,
+  HealthStatus,
+  KnowledgeHealthFactor,
+  KnowledgeHealthSummary,
+  KnowledgeSuggestion,
+  AutomationInsights,
   JobRecord,
   SessionLogEntry,
   AutomationJobKind,
@@ -151,3 +159,17 @@ export type { ValidationIssue, VaultValidationReport } from './validator.js';
 
 export { withStateLock, syncVaultRepo, publishVaultChanges } from './team-git.js';
 export type { VaultSyncResult, PublishVaultOptions, PublishVaultResult } from './team-git.js';
+
+export {
+  estimateModelCostUsd,
+  recordAiUsageEvent,
+  getAiTelemetrySummary,
+  listInstalledSkills,
+} from './telemetry.js';
+export type {
+  AiUsageEventInput,
+  AiUsageEventRecord,
+  ModelUsageAggregate,
+  AiTelemetrySummary,
+  SkillCatalogEntry,
+} from './telemetry.js';

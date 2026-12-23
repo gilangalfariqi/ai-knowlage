@@ -52,6 +52,45 @@ export interface JobRecord {
   finished_at: string | null;
 }
 
+export type HealthStatus = 'healthy' | 'warning' | 'critical';
+
+export interface KnowledgeHealthFactor {
+  id: string;
+  label: string;
+  status: HealthStatus;
+  penalty: number;
+  count: number;
+  detail: string;
+}
+
+export interface KnowledgeHealthSummary {
+  score: number;
+  status: HealthStatus;
+  totalDocs: number;
+  indexedProjects: number;
+  pendingInboxCount: number;
+  orphanCallRatePct: number;
+  factors: KnowledgeHealthFactor[];
+}
+
+export interface KnowledgeSuggestion {
+  id: string;
+  priority: 'high' | 'medium' | 'low';
+  category: 'escalation_gap' | 'drift_fix' | 'stale_review' | 'size_split' | 'unused_prune';
+  title: string;
+  reason: string;
+  project?: string;
+  suggestedDocPath?: string;
+  suggestedTemplate?: string;
+}
+
+export interface AutomationInsights {
+  generatedAt: string;
+  health: KnowledgeHealthSummary;
+  suggestions: KnowledgeSuggestion[];
+  digest: WeeklyDigest;
+}
+
 export interface SessionLogEntry {
   id: number;
   ts: string;
@@ -251,7 +290,274 @@ export function generateWeeklyDigest(db: DatabaseSync, vaultDir: string): Weekly
   };
 }
 
-export type AutomationJobKind = 'drift_check' | 'size_guard' | 'weekly_digest';
+export type AutomationJobKind = 'drift_check' | 'size_guard' | 'weekly_digest' | 'full_audit';
+
+const STOP_WORDS = new Set([
+  'the',
+  'and',
+  'for',
+  'with',
+  'that',
+  'this',
+  'from',
+  'into',
+  'when',
+  'yang',
+  'dan',
+  'di',
+  'ke',
+  'dari',
+  'untuk',
+  'pada',
+  'atau',
+  'fix',
+  'add',
+  'update',
+  'check',
+  'bug',
+  'error',
+]);
+
+function slugifyTopic(raw: string): string {
+  return (
+    raw
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 48) || 'topic'
+  );
+}
+
+export function computeKnowledgeHealth(
+  db: DatabaseSync,
+  digest: WeeklyDigest,
+  projectsCount: number,
+): KnowledgeHealthSummary {
+  const totalDocsRow = db.prepare('SELECT COUNT(*) AS cnt FROM docs').get() as { cnt: number };
+  const pendingInboxRow = db
+    .prepare("SELECT COUNT(*) AS cnt FROM inbox WHERE status = 'pending_review'")
+    .get() as { cnt: number };
+  const totalCallsRow = db.prepare('SELECT COUNT(*) AS cnt FROM mcp_calls').get() as {
+    cnt: number;
+  };
+  const orphanCallsRow = db
+    .prepare('SELECT COUNT(*) AS cnt FROM mcp_calls WHERE plan_id IS NULL')
+    .get() as { cnt: number };
+
+  const totalDocs = totalDocsRow.cnt;
+  const pendingInboxCount = pendingInboxRow.cnt;
+  const totalCalls = totalCallsRow.cnt;
+  const orphanCalls = orphanCallsRow.cnt;
+  const orphanCallRatePct = totalCalls > 0 ? Math.round((orphanCalls / totalCalls) * 100) : 0;
+
+  const driftPenalty = Math.min(30, digest.driftFindings.length * 6);
+  const stalePenalty = Math.min(20, digest.staleDocs.length * 4);
+  const sizePenalty = Math.min(15, digest.sizeWarnings.length * 5);
+  const depPenalty = Math.min(15, digest.staleDependencies.length * 3);
+  const inboxPenalty = Math.min(10, pendingInboxCount > 5 ? (pendingInboxCount - 5) * 2 : 0);
+  const orphanPenalty = orphanCallRatePct > 30 ? 10 : orphanCallRatePct > 15 ? 5 : 0;
+
+  const rawScore =
+    100 - driftPenalty - stalePenalty - sizePenalty - depPenalty - inboxPenalty - orphanPenalty;
+  const score = Math.max(0, Math.min(100, rawScore));
+  const status: HealthStatus = score >= 80 ? 'healthy' : score >= 55 ? 'warning' : 'critical';
+
+  const factors: KnowledgeHealthFactor[] = [
+    {
+      id: 'drift',
+      label: 'Doc Drift',
+      status:
+        digest.driftFindings.length === 0
+          ? 'healthy'
+          : digest.driftFindings.length <= 2
+            ? 'warning'
+            : 'critical',
+      penalty: driftPenalty,
+      count: digest.driftFindings.length,
+      detail: `${String(digest.driftFindings.length)} broken code path references`,
+    },
+    {
+      id: 'stale_docs',
+      label: 'Freshness (>90d)',
+      status:
+        digest.staleDocs.length === 0
+          ? 'healthy'
+          : digest.staleDocs.length <= 2
+            ? 'warning'
+            : 'critical',
+      penalty: stalePenalty,
+      count: digest.staleDocs.length,
+      detail: `${String(digest.staleDocs.length)} docs need review`,
+    },
+    {
+      id: 'size_guards',
+      label: 'Size Guards',
+      status: digest.sizeWarnings.length === 0 ? 'healthy' : 'warning',
+      penalty: sizePenalty,
+      count: digest.sizeWarnings.length,
+      detail: `${String(digest.sizeWarnings.length)} files over line limit`,
+    },
+    {
+      id: 'dependencies',
+      label: 'Dependency Docs',
+      status: digest.staleDependencies.length === 0 ? 'healthy' : 'warning',
+      penalty: depPenalty,
+      count: digest.staleDependencies.length,
+      detail: `${String(digest.staleDependencies.length)} stale dependency guides`,
+    },
+    {
+      id: 'orphan_calls',
+      label: 'Routing Discipline',
+      status: orphanCallRatePct <= 15 ? 'healthy' : orphanCallRatePct <= 30 ? 'warning' : 'critical',
+      penalty: orphanPenalty,
+      count: orphanCallRatePct,
+      detail: `${String(orphanCallRatePct)}% orphan MCP calls`,
+    },
+  ];
+
+  return {
+    score,
+    status,
+    totalDocs,
+    indexedProjects: projectsCount,
+    pendingInboxCount,
+    orphanCallRatePct,
+    factors,
+  };
+}
+
+export function suggestKnowledgeTopics(
+  db: DatabaseSync,
+  digest: WeeklyDigest,
+): KnowledgeSuggestion[] {
+  const suggestions: KnowledgeSuggestion[] = [];
+
+  for (const drift of digest.driftFindings.slice(0, 4)) {
+    suggestions.push({
+      id: `drift:${drift.docPath}:${drift.missingPath}`,
+      priority: 'high',
+      category: 'drift_fix',
+      title: `Update broken reference in ${drift.docPath}`,
+      reason: `Referenced file '${drift.missingPath}' was not found in the indexed repository.`,
+      project: drift.project,
+      suggestedDocPath: drift.docPath,
+    });
+  }
+
+  const escalatedTasks = db
+    .prepare(
+      `SELECT project, task_excerpt, level
+       FROM router_log
+       WHERE escalated_from IS NOT NULL
+       ORDER BY id DESC
+       LIMIT 20`,
+    )
+    .all() as Array<{ project: string; task_excerpt: string; level: string }>;
+
+  const topicBuckets = new Map<string, { project: string; count: number; sample: string }>();
+  for (const row of escalatedTasks) {
+    const words = row.task_excerpt
+      .toLowerCase()
+      .split(/[^a-z0-9_-]+/)
+      .filter((w) => w.length >= 4 && !STOP_WORDS.has(w));
+    const keyWord = words[0];
+    if (!keyWord) continue;
+    const key = `${row.project}:${keyWord}`;
+    const existing = topicBuckets.get(key);
+    if (existing) {
+      existing.count += 1;
+    } else {
+      topicBuckets.set(key, { project: row.project, count: 1, sample: row.task_excerpt });
+    }
+  }
+
+  const sortedTopics = [...topicBuckets.entries()].sort((a, b) => b[1].count - a[1].count);
+  for (const [bucketKey, info] of sortedTopics.slice(0, 3)) {
+    const keyword = bucketKey.split(':')[1] ?? 'workflow';
+    const docPath = `conventions/${slugifyTopic(info.project)}-${slugifyTopic(keyword)}.md`;
+    suggestions.push({
+      id: `escalation:${bucketKey}`,
+      priority: info.count >= 2 ? 'high' : 'medium',
+      category: 'escalation_gap',
+      title: `Document '${keyword}' convention for ${info.project}`,
+      reason: `${String(info.count)} escalated task(s) touched '${keyword}' (e.g. "${info.sample.slice(0, 80)}").`,
+      project: info.project,
+      suggestedDocPath: docPath,
+      suggestedTemplate: [
+        '---',
+        `title: "${info.project} — ${keyword} Convention"`,
+        'type: convention',
+        `tags: [${slugifyTopic(info.project)}, ${slugifyTopic(keyword)}]`,
+        `read_when: When working on ${keyword} tasks in ${info.project}`,
+        'status: proposed',
+        '---',
+        '',
+        `TL;DR: Document the canonical architecture, key files, and edge cases for **${keyword}** in \`${info.project}\`.`,
+        '',
+        '## Key Files & Symbols',
+        '- Add verified file paths and main entry points here.',
+        '',
+        '## Rules & Gotchas',
+        `- Derived from escalated task: "${info.sample.replace(/"/g, "'")}"`,
+        '',
+      ].join('\n'),
+    });
+  }
+
+  for (const warn of digest.sizeWarnings.slice(0, 3)) {
+    suggestions.push({
+      id: `size:${warn.target}`,
+      priority: 'medium',
+      category: 'size_split',
+      title: `Split oversized document ${warn.target}`,
+      reason: `${String(warn.lineCount)} lines exceeds the recommended ${String(warn.limit)}-line budget.`,
+      ...(warn.kind === 'vault_doc' ? { suggestedDocPath: warn.target } : {}),
+    });
+  }
+
+  for (const stale of digest.staleDocs.slice(0, 3)) {
+    suggestions.push({
+      id: `stale:${stale.path}`,
+      priority: 'low',
+      category: 'stale_review',
+      title: `Review stale doc: ${stale.title}`,
+      reason:
+        stale.daysOld !== null
+          ? `Last reviewed ${String(stale.daysOld)} days ago (threshold: ${String(STALE_DOC_DAYS)} days).`
+          : 'No last_reviewed date recorded in frontmatter.',
+      suggestedDocPath: stale.path,
+    });
+  }
+
+  for (const unused of digest.unusedDocs.slice(0, 2)) {
+    suggestions.push({
+      id: `unused:${unused.path}`,
+      priority: 'low',
+      category: 'unused_prune',
+      title: `Verify read_when trigger for ${unused.title}`,
+      reason: 'This document has never been matched in recorded router logs.',
+      suggestedDocPath: unused.path,
+    });
+  }
+
+  return suggestions;
+}
+
+export function generateAutomationInsights(
+  db: DatabaseSync,
+  vaultDir: string,
+): AutomationInsights {
+  const projects = listProjects(db);
+  const digest = generateWeeklyDigest(db, vaultDir);
+  const health = computeKnowledgeHealth(db, digest, projects.length);
+  const suggestions = suggestKnowledgeTopics(db, digest);
+  return {
+    generatedAt: new Date().toISOString(),
+    health,
+    suggestions,
+    digest,
+  };
+}
 
 export function runAutomationJob(
   db: DatabaseSync,
@@ -269,6 +575,8 @@ export function runAutomationJob(
       result = { findings: detectDocDrift(db, vaultDir) };
     } else if (kind === 'size_guard') {
       result = { warnings: checkSizeGuards(db, vaultDir) };
+    } else if (kind === 'full_audit') {
+      result = generateAutomationInsights(db, vaultDir);
     } else {
       result = generateWeeklyDigest(db, vaultDir);
     }

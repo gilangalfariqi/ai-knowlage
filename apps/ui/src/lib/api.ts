@@ -112,12 +112,108 @@ export interface DigestResponse {
   }>;
 }
 
+export type HealthStatus = 'healthy' | 'warning' | 'critical';
+
+export interface KnowledgeHealthFactor {
+  id: string;
+  label: string;
+  status: HealthStatus;
+  penalty: number;
+  count: number;
+  detail: string;
+}
+
+export interface KnowledgeHealthSummary {
+  score: number;
+  status: HealthStatus;
+  totalDocs: number;
+  indexedProjects: number;
+  pendingInboxCount: number;
+  orphanCallRatePct: number;
+  factors: KnowledgeHealthFactor[];
+}
+
+export interface KnowledgeSuggestion {
+  id: string;
+  priority: 'high' | 'medium' | 'low';
+  category: 'escalation_gap' | 'drift_fix' | 'stale_review' | 'size_split' | 'unused_prune';
+  title: string;
+  reason: string;
+  project?: string;
+  suggestedDocPath?: string;
+  suggestedTemplate?: string;
+}
+
+export interface AutomationInsightsResponse {
+  generatedAt: string;
+  health: KnowledgeHealthSummary;
+  suggestions: KnowledgeSuggestion[];
+  digest: DigestResponse;
+}
+
 export interface JobItem {
   id: number;
   kind: string;
   status: string;
+  payload_json?: string;
+  result_json?: string | null;
   started_at: string;
   finished_at: string | null;
+}
+
+export interface AiUsageEventItem {
+  id: number;
+  ts: string;
+  provider: string;
+  model: string;
+  source: string;
+  project: string | null;
+  inputTokens: number;
+  outputTokens: number;
+  totalTokens: number;
+  estCostUsd: number;
+  latencyMs: number;
+  status: string;
+  note: string;
+}
+
+export interface ModelUsageAggregateItem {
+  provider: string;
+  model: string;
+  calls: number;
+  inputTokens: number;
+  outputTokens: number;
+  totalTokens: number;
+  estCostUsd: number;
+  avgLatencyMs: number;
+  lastUsedAt: string;
+}
+
+export interface AiTelemetryResponse {
+  updatedAt: string;
+  geminiConfigured: boolean;
+  activeModel: string | null;
+  activeProvider: string | null;
+  totalEvents: number;
+  totalInputTokens: number;
+  totalOutputTokens: number;
+  totalTokens: number;
+  totalEstCostUsd: number;
+  mcpRoutedTokensUsed: number;
+  mcpRoutedTokensSaved: number;
+  mcpTotalCalls: number;
+  byModel: ModelUsageAggregateItem[];
+  recentEvents: AiUsageEventItem[];
+}
+
+export interface SkillCatalogItem {
+  id: string;
+  name: string;
+  description: string;
+  category: string;
+  relPath: string;
+  lineCount: number;
+  content: string;
 }
 
 export interface AdapterHealthResponse {
@@ -298,11 +394,36 @@ export const api = {
     }),
   listSessions: () => apiFetch<{ sessions: SessionItem[] }>('/api/sessions'),
   getDigest: () => apiFetch<DigestResponse>('/api/automation/digest'),
+  getAutomationInsights: () => apiFetch<AutomationInsightsResponse>('/api/automation/insights'),
   listJobs: () => apiFetch<{ jobs: JobItem[] }>('/api/automation/jobs'),
-  runJob: (kind: 'drift_check' | 'size_guard' | 'weekly_digest') =>
+  runJob: (kind: 'drift_check' | 'size_guard' | 'weekly_digest' | 'full_audit') =>
     apiFetch<{ job: JobItem }>('/api/automation/run', {
       method: 'POST',
       body: { kind },
       requireAuth: true,
     }),
+  getAiTelemetry: (limit = 25) =>
+    apiFetch<AiTelemetryResponse>(`/api/telemetry/ai?limit=${String(limit)}`),
+  recordAiUsage: (body: {
+    provider?: string;
+    model: string;
+    source?: string;
+    project?: string | null;
+    inputTokens: number;
+    outputTokens: number;
+    latencyMs?: number;
+    note?: string;
+  }) =>
+    apiFetch<{ event: AiUsageEventItem }>('/api/telemetry/ai', {
+      method: 'POST',
+      body,
+      requireAuth: true,
+    }),
+  pingGemini: (body?: { model?: string; prompt?: string; project?: string }) =>
+    apiFetch<{ event: AiUsageEventItem; reply: string }>('/api/telemetry/gemini-ping', {
+      method: 'POST',
+      body: body ?? {},
+      requireAuth: true,
+    }),
+  listSkills: () => apiFetch<{ skills: SkillCatalogItem[]; skillsDir: string }>('/api/skills'),
 };

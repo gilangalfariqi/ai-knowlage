@@ -11,6 +11,7 @@ import { PlaygroundPage } from './pages/PlaygroundPage.js';
 import { PolicyPage } from './pages/PolicyPage.js';
 import { ProjectsPage } from './pages/ProjectsPage.js';
 import { SessionsPage } from './pages/SessionsPage.js';
+import { SkillsPage } from './pages/SkillsPage.js';
 import { WebCachePage } from './pages/WebCachePage.js';
 
 export function AppRoutes() {
@@ -27,6 +28,7 @@ export function AppRoutes() {
           <Route path="/sessions" element={<SessionsPage />} />
           <Route path="/web-cache" element={<WebCachePage />} />
           <Route path="/automation" element={<AutomationPage />} />
+          <Route path="/skills" element={<SkillsPage />} />
           <Route path="/adapters" element={<AdapterHealthPage />} />
         </Routes>
       </Layout>

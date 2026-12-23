@@ -8,7 +8,9 @@ import {
   auditProjectDependencyDocs,
   buildRepoMap,
   deleteWebCacheEntry,
+  generateAutomationInsights,
   generateWeeklyDigest,
+  getAiTelemetrySummary,
   getDashboardMetrics,
   getDoc,
   getProjectAdapterHealth,
@@ -19,10 +21,12 @@ import {
   listBriefs,
   listDocs,
   listInboxItems,
+  listInstalledSkills,
   listJobs,
   listProjects,
   listWebCache,
   readProjectPolicyYaml,
+  recordAiUsageEvent,
   registerProject,
   rejectInboxItem,
   routeContext,
@@ -66,7 +70,25 @@ const SimulateRouterBodySchema = RouteContextInputSchema.extend({
 });
 
 const RunJobBodySchema = z.object({
-  kind: z.enum(['drift_check', 'size_guard', 'weekly_digest']),
+  kind: z.enum(['drift_check', 'size_guard', 'weekly_digest', 'full_audit']),
+});
+
+const RecordAiUsageSchema = z.object({
+  provider: z.string().min(1).default('gemini'),
+  model: z.string().min(1),
+  source: z.string().min(1).default('antigravity'),
+  project: z.string().nullable().optional(),
+  inputTokens: z.number().int().min(0),
+  outputTokens: z.number().int().min(0),
+  latencyMs: z.number().int().min(0).optional(),
+  status: z.enum(['ok', 'error']).optional(),
+  note: z.string().max(240).optional(),
+});
+
+const GeminiPingBodySchema = z.object({
+  model: z.string().min(1).default('gemini-2.5-flash'),
+  prompt: z.string().min(1).max(300).default('Reply with OK and 3 words confirming readiness.'),
+  project: z.string().optional(),
 });
 
 export function createApiRouter(options: ApiRouterOptions): Hono {
@@ -328,7 +350,146 @@ export function createApiRouter(options: ApiRouterOptions): Hono {
 
   api.get('/automation/digest', (c) => c.json(generateWeeklyDigest(options.db, options.vaultDir)));
 
+  api.get('/automation/insights', (c) =>
+    c.json(generateAutomationInsights(options.db, options.vaultDir)),
+  );
+
   api.get('/automation/jobs', (c) => c.json({ jobs: listJobs(options.db, 25) }));
+
+  api.get('/telemetry/ai', (c) => {
+    const limitRaw = c.req.query('limit');
+    const limit = limitRaw ? Number.parseInt(limitRaw, 10) : 25;
+    return c.json(
+      getAiTelemetrySummary(options.db, {
+        limit: Number.isInteger(limit) && limit > 0 ? Math.min(limit, 100) : 25,
+        geminiConfigured: Boolean(process.env['GEMINI_API_KEY']),
+      }),
+    );
+  });
+
+  api.post('/telemetry/ai', async (c) => {
+    const parsed = RecordAiUsageSchema.safeParse(await c.req.json());
+    if (!parsed.success) {
+      return c.json({ error: parsed.error.message }, 400);
+    }
+    const event = recordAiUsageEvent(options.db, {
+      provider: parsed.data.provider,
+      model: parsed.data.model,
+      source: parsed.data.source,
+      ...(parsed.data.project !== undefined ? { project: parsed.data.project } : {}),
+      inputTokens: parsed.data.inputTokens,
+      outputTokens: parsed.data.outputTokens,
+      ...(parsed.data.latencyMs !== undefined ? { latencyMs: parsed.data.latencyMs } : {}),
+      ...(parsed.data.status !== undefined ? { status: parsed.data.status } : {}),
+      ...(parsed.data.note !== undefined ? { note: parsed.data.note } : {}),
+    });
+    return c.json({ event }, 201);
+  });
+
+  api.post('/telemetry/gemini-ping', async (c) => {
+    const apiKey = process.env['GEMINI_API_KEY'];
+    if (!apiKey) {
+      return c.json(
+        {
+          error:
+            'GEMINI_API_KEY is not set in the daemon environment. Set GEMINI_API_KEY before starting `aik serve` to test live Gemini API telemetry.',
+        },
+        400,
+      );
+    }
+
+    let rawBody: unknown = {};
+    try {
+      rawBody = await c.req.json();
+    } catch {
+      rawBody = {};
+    }
+    const parsed = GeminiPingBodySchema.safeParse(rawBody);
+    if (!parsed.success) {
+      return c.json({ error: parsed.error.message }, 400);
+    }
+
+    const startedAt = Date.now();
+    const model = parsed.data.model;
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+    try {
+      const resp = await fetch(url, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: parsed.data.prompt }] }],
+        }),
+      });
+      const latencyMs = Date.now() - startedAt;
+      const json = (await resp.json()) as {
+        error?: { message?: string };
+        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+        usageMetadata?: {
+          promptTokenCount?: number;
+          candidatesTokenCount?: number;
+        };
+      };
+
+      if (!resp.ok) {
+        const errMsg = json.error?.message ?? `Gemini API HTTP ${String(resp.status)}`;
+        recordAiUsageEvent(options.db, {
+          provider: 'gemini',
+          model,
+          source: 'gemini-api-ping',
+          ...(parsed.data.project ? { project: parsed.data.project } : {}),
+          inputTokens: 0,
+          outputTokens: 0,
+          latencyMs,
+          status: 'error',
+          note: errMsg,
+        });
+        return c.json({ error: errMsg }, 502);
+      }
+
+      const inputTokens = json.usageMetadata?.promptTokenCount ?? 0;
+      const outputTokens = json.usageMetadata?.candidatesTokenCount ?? 0;
+      const replyText = json.candidates?.[0]?.content?.parts?.[0]?.text?.trim() ?? '';
+
+      const event = recordAiUsageEvent(options.db, {
+        provider: 'gemini',
+        model,
+        source: 'gemini-api-ping',
+        ...(parsed.data.project ? { project: parsed.data.project } : {}),
+        inputTokens,
+        outputTokens,
+        latencyMs,
+        status: 'ok',
+        note: replyText.slice(0, 120) || 'Live Gemini API ping succeeded',
+      });
+
+      return c.json({ event, reply: replyText });
+    } catch (err) {
+      const latencyMs = Date.now() - startedAt;
+      const msg = err instanceof Error ? err.message : String(err);
+      recordAiUsageEvent(options.db, {
+        provider: 'gemini',
+        model,
+        source: 'gemini-api-ping',
+        ...(parsed.data.project ? { project: parsed.data.project } : {}),
+        inputTokens: 0,
+        outputTokens: 0,
+        latencyMs,
+        status: 'error',
+        note: msg,
+      });
+      return c.json({ error: msg }, 502);
+    }
+  });
+
+  api.get('/skills', (c) => {
+    const candidates = [
+      path.resolve(process.cwd(), '.agents/skills'),
+      path.resolve(import.meta.dirname, '../../../.agents/skills'),
+    ];
+    const skillsDir = candidates.find((dir) => fs.existsSync(dir)) ?? candidates[0] ?? '';
+    return c.json({ skills: listInstalledSkills(skillsDir), skillsDir });
+  });
 
   api.post('/automation/run', async (c) => {
     const parsed = RunJobBodySchema.safeParse(await c.req.json());
